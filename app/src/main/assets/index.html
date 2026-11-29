@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>확률 탐험대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 맑은 날 놀이터 — 단정하고 둥글고, 한 화면에 한 가지만
+IDEA: 주사위 친구 '데구'가 문제를 내고, 맞히면 같이 기뻐하는 그림책 한 장
+PICTURE: 데구 캐릭터 + 문제마다 그린 주사위·동전·구슬·돌림판, 설명은 칸 그림과 막대
+COLOUR and TYPE: 하늘색 바탕, 흰 카드, 답 버튼은 코랄·해님노랑·파랑·보라 4색. Jua 하나로 통일, 설명만 Gowun Dodum
+LAYOUT: 홈(데구+난이도 카드) → 퀴즈(진행 막대, 문제 카드, 2×2 답) → 결과. 부모 메뉴는 구석 버튼으로 숨김
+*/
+:root{color-scheme:light dark;
+--sky:light-dark(#8fd0ff,#0f1838);--sky2:light-dark(#c9ebff,#1a2656);--card:light-dark(#ffffff,#212c5e);
+--ink:light-dark(#20253f,#f3f4fb);--soft:light-dark(#6d7391,#aab1d6);--line:light-dark(#e6edf6,#33407a);--tint:light-dark(#f3f8ff,#2a366e);
+--coral:#ff6b5b;--sun:#ffbe2e;--blue:#3d7bff;--grape:#9a5cf5;--ok:#22b36b;--no:#ff6b5b;--shadow:0 6px 0 rgba(20,40,90,.12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;word-break:keep-all;color:var(--ink);font:18px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(120% 60% at 50% 0,var(--sky2),var(--sky) 70%) fixed;min-height:100vh}
+.j,h1,h2,h3,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+h1,h2,h3{margin:0;line-height:1.15}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(4vw,14px) 40px;position:relative}
+.cloud{position:fixed;z-index:-1;fill:#fff;opacity:light-dark(.75,.06)}
+button{color:inherit;cursor:pointer;border:0;border-radius:20px;min-height:48px;padding:8px 18px;font-size:18px;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.hide{display:none!important}
+.card{background:var(--card);border-radius:32px;padding:clamp(20px,4.5vw,36px);box-shadow:var(--shadow)}
+.icon{width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
+.icon svg{width:24px;height:24px}
+
+/* home */
+#home{text-align:center;padding-top:8px}
+.homeTop{display:flex;justify-content:flex-end}
+.mascot{display:block;margin:0 auto}
+#home h1{font-size:clamp(42px,10vw,64px);color:#fff;text-shadow:0 4px 0 rgba(30,60,140,.25);margin-top:4px}
+:root[data-theme=dark] #home h1{color:var(--ink)}
+.tag{font-size:19px;color:light-dark(#1f3f7a,#c9d3ff);margin:6px 0 22px}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:560px;margin:0 auto}
+.lv{background:var(--card);box-shadow:var(--shadow);border-radius:26px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s}
+.lv:active{transform:translateY(4px);box-shadow:none}
+.lv b{font-weight:400;font-size:26px}.lv small{font-family:"Gowun Dodum";font-size:15px;color:var(--soft)}
+.lv .st{font-size:20px;letter-spacing:2px}
+.lv[data-lv="1"] .st{color:var(--sun)}.lv[data-lv="2"] .st{color:var(--coral)}.lv[data-lv="3"] .st{color:var(--grape)}.lv[data-lv="0"] .st{color:var(--blue)}
+.count{margin-top:18px;font-size:15px;color:light-dark(#1f3f7a,#aab1d6)}
+
+/* play */
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.prog{flex:1;height:18px;background:rgba(255,255,255,.55);border-radius:99px;overflow:hidden}
+:root[data-theme=dark] .prog{background:rgba(255,255,255,.12)}
+.prog i{display:block;height:100%;width:0;background:var(--sun);border-radius:99px;transition:width .4s}
+.stars{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:99px;padding:6px 14px;box-shadow:var(--shadow);font-family:Jua;font-size:20px;white-space:nowrap}
+.stars svg{width:22px;height:22px}
+.qhead{display:flex;gap:12px;align-items:flex-start}
+.qhead .mini{flex:none;width:64px}
+.qnum{font-family:Jua;color:var(--soft);font-size:16px}
+.q{font-size:clamp(23px,4.6vw,30px);text-wrap:balance;margin-top:2px}
+.pic{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:16px;min-height:140px;margin:18px 0 8px;padding:16px;background:var(--tint);border-radius:24px}
+.pic svg{max-width:100%;height:auto}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.ans{min-height:84px;border-radius:24px;color:#fff;font-size:clamp(19px,3.8vw,24px);line-height:1.2;padding:12px;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .12s,opacity .2s;position:relative}
+.ans:nth-child(1){background:var(--coral)}.ans:nth-child(2){background:var(--blue)}.ans:nth-child(3){background:var(--sun);color:#3a2a00}.ans:nth-child(4){background:var(--grape)}
+.ans:last-child:nth-child(odd){grid-column:1/-1}
+.ans:active{transform:translateY(5px);box-shadow:none}
+.ans:disabled{cursor:default}
+.ans.fade{opacity:.3}
+.ans.right{background:var(--ok)!important;color:#fff!important;outline:5px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.ans.right::after{content:"";position:absolute;top:-10px;right:-8px;width:34px;height:34px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%2322b36b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ans.wrong{opacity:.55;text-decoration:line-through}
+
+.fb{margin-top:18px;border-radius:28px;padding:20px;display:none}
+.fb.show{display:block;animation:up .4s cubic-bezier(.2,1.4,.4,1)}
+.fb.ok{background:color-mix(in srgb,var(--ok) 13%,var(--card))}.fb.no{background:color-mix(in srgb,var(--sun) 18%,var(--card))}
+.fbTop{display:flex;align-items:center;gap:12px}
+.fbTop svg{flex:none;width:70px;height:70px}.fbTop .mascot{margin:0}
+.verdict{font-size:clamp(26px,5vw,32px)}.fb.ok .verdict{color:var(--ok)}.fb.no .verdict{color:light-dark(#c4561a,#ffbe2e)}
+.ansline{font-size:17px;color:var(--soft)}
+.why{white-space:pre-line;font-size:19px;margin:14px 0 0;background:var(--card);border-radius:20px;padding:14px 16px}
+.why::before{content:"왜 그럴까요?";display:block;font-family:Jua;color:var(--blue);font-size:18px;margin-bottom:4px}
+.viz{margin-top:14px;background:var(--card);border-radius:20px;padding:14px}
+.next{margin-top:16px;width:100%;min-height:64px;background:var(--blue);color:#fff;font-size:24px;border-radius:22px;box-shadow:0 6px 0 #2457c9}
+.next:active{transform:translateY(5px);box-shadow:none}
+@keyframes up{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+
+.grid6{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:400px;margin:0 auto}
+.grid6 div{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font-family:Jua;font-size:clamp(14px,3vw,18px);background:var(--tint)}
+.grid6 .h{background:transparent;color:var(--soft)}
+.grid6 .hit{background:var(--coral);color:#fff}
+.bars{display:grid;gap:5px;max-width:480px;margin:16px auto 0}
+.br{display:grid;grid-template-columns:3em 1fr 1.5em;align-items:center;gap:8px;font-family:Jua;font-size:16px}
+.br i{display:block;height:18px;border-radius:9px;background:var(--line)}
+.br.hit i{background:var(--coral)}
+.cap{text-align:center;color:var(--soft);font-size:15px;margin:10px 0 0}
+.outs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.out{display:flex;gap:4px;padding:6px;border-radius:16px;border:3px solid var(--line)}
+.out.hit{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 10%,var(--card))}
+.vpic{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+
+/* end */
+.end{text-align:center}
+.end .big{font-family:Jua;font-size:clamp(64px,16vw,104px);line-height:1;color:var(--blue)}
+.end .row3{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.end .row3 svg{width:56px;height:56px}
+.end p{font-size:20px}
+.ghost{background:var(--tint);margin-top:10px;width:100%;min-height:56px;font-size:20px;border-radius:20px}
+
+/* confetti */
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+#fx i{position:absolute;top:-20px;width:12px;height:16px;border-radius:3px;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){#fx{display:none}.fb.show{animation:none}.prog i,.ans,.lv{transition:none}}
+
+/* bank */
+.bankHead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bankHead h2{font-size:28px;color:#fff;text-shadow:0 3px 0 rgba(30,60,140,.2)}
+:root[data-theme=dark] .bankHead h2{color:var(--ink)}
+.sec+.sec{margin-top:16px}
+.sec h3{font-size:23px;margin-bottom:6px}
+.note{font-size:15px;color:var(--soft);margin:6px 0 0}
+label{display:block;font-size:15px;color:var(--soft);margin:12px 0 4px}
+input,textarea,select{width:100%;font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--tint);border:2px solid var(--line);border-radius:14px;padding:11px 13px;min-height:48px}
+textarea{min-height:88px;resize:vertical}
+.pri{background:var(--blue);color:#fff;margin-top:14px;border-radius:16px}
+.sub{background:var(--tint);margin-top:14px;border-radius:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:2px solid var(--line);font-size:16px}
+.item small{display:block;color:var(--soft);font-size:14px}
+.del{color:var(--no);font-size:16px;min-height:44px;padding:6px 10px;flex:none}
+.preview{margin-top:14px;border:3px dashed var(--line);border-radius:20px;padding:16px}
+.preview ol{padding-left:1.3em;margin:8px 0}
+@media(max-width:420px){.answers{grid-template-columns:minmax(0,1fr)}.ans{min-height:68px}.qhead .mini{width:48px}}
+</style>
+</head>
+<body>
+<svg class="cloud" style="top:8%;left:-40px;width:220px" viewBox="0 0 200 80" aria-hidden="true"><path d="M30 70a28 28 0 0 1 6-55 38 38 0 0 1 70-4 30 30 0 0 1 54 18 22 22 0 0 1 10 41Z"/></svg>
+<svg class="cloud" style="top:55%;right:-60px;width:260px" viewBox="0 0 200 80" aria-hidden="true"><path d="M30 70a28 28 0 0 1 6-55 38 38 0 0 1 70-4 30 30 0 0 1 54 18 22 22 0 0 1 10 41Z"/></svg>
+<div id="fx" aria-hidden="true"></div>
+<div class="wrap">
+
+<section id="home">
+  <div class="homeTop"><button class="icon" id="toBank" aria-label="부모님 메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+  <div id="heroMascot"></div>
+  <h1>확률 탐험대</h1>
+  <p class="tag j">데구랑 같이 어떤 게 더 잘 나올지 맞혀 볼까요?</p>
+  <div class="levels">
+    <button class="lv" data-lv="1"><span class="st">★</span><b>쉬움</b><small>처음 해 봐요</small></button>
+    <button class="lv" data-lv="2"><span class="st">★★</span><b>보통</b><small>세어 볼 수 있어요</small></button>
+    <button class="lv" data-lv="3"><span class="st">★★★</span><b>어려움</b><small>분수도 알아요</small></button>
+    <button class="lv" data-lv="0"><span class="st">●●●</span><b>섞어서</b><small>전부 다!</small></button>
+  </div>
+  <p class="count" id="count"></p>
+</section>
+
+<section id="play" class="hide">
+  <div class="bar">
+    <button class="icon" id="toHome" aria-label="처음으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="prog" role="progressbar" aria-label="진행"><i id="progFill"></i></div>
+    <div class="stars"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9Z" fill="#ffbe2e" stroke="#e09a00" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starN">0</span></div>
+  </div>
+  <div class="card" id="qcard"></div>
+</section>
+
+<section id="bank" class="hide">
+  <div class="bankHead"><button class="icon" id="bankBack" aria-label="처음으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>부모님 메뉴 · 문제 은행</h2></div>
+  <div class="card sec"><p class="j" style="font-size:20px;margin:0" id="bankInfo">불러오는 중…</p><p class="note">매주 토요일 저녁 새 문제 6개가 추가되고, 앱을 켤 때 인터넷이 연결돼 있으면 자동으로 받아와요.</p><button class="sub" id="pull">지금 새 문제 받기</button></div>
+  <div class="card sec" id="aiSec">
+    <h3>Claude에게 새 문제 만들기</h3>
+    <label for="aiTopic">주제 (비워두면 아무거나)</label>
+    <input id="aiTopic" placeholder="예: 동전 3개, 가위바위보, 카드 뽑기">
+    <label for="aiLv">난이도</label>
+    <select id="aiLv"><option value="1">★ 쉬움 (유치원~1학년)</option><option value="2" selected>★★ 보통 (2~4학년)</option><option value="3">★★★ 어려움 (5~6학년)</option></select>
+    <button class="pri" id="aiGo">새 문제 만들기</button>
+    <p class="note" id="aiMsg"></p>
+    <div id="aiPrev" class="preview hide"></div>
+  </div>
+  <div class="card sec">
+    <h3>직접 문제 추가</h3>
+    <label for="fQ">문제</label><input id="fQ" placeholder="예: 동전 1개를 던지면 앞면이 나올 확률은?">
+    <label for="fC">보기 (한 줄에 하나, 2~4개)</label><textarea id="fC" placeholder="2번 중 1번쯤&#10;매번 나와요&#10;절대 안 나와요"></textarea>
+    <label for="fA">정답 보기 번호</label><input id="fA" type="number" min="1" max="4" value="1" inputmode="numeric">
+    <label for="fE">아이에게 해줄 설명</label><textarea id="fE" placeholder="동전은 앞면, 뒷면 두 가지뿐이고…"></textarea>
+    <label for="fL">난이도</label><select id="fL"><option value="1">★ 쉬움</option><option value="2" selected>★★ 보통</option><option value="3">★★★ 어려움</option></select>
+    <button class="pri" id="fSave">문제 은행에 추가</button>
+    <p class="note" id="fMsg"></p>
+  </div>
+  <div class="card sec"><h3>직접 추가한 문제</h3><div id="addedList"><p class="note">아직 추가된 문제가 없어요.</p></div></div>
+</section>
+</div>
+
+<script>
+{
+const COLORS={red:["빨강","#ff5a4a"],blue:["파랑","#3d7bff"],yellow:["노랑","#ffc02e"],green:["초록","#22b36b"],purple:["보라","#9a5cf5"],white:["하양","#f6f4ee"]};
+const BUILTIN=[
+ {id:"b1",level:2,q:"주사위 2개를 던져서 나온 두 수를 더하면, 어떤 수가 가장 자주 나올까요?",choices:["6","7","8","12"],answer:1,
+  explain:"주사위 2개가 나올 수 있는 모양은 6 × 6 = 36가지예요.\n그중 합이 7이 되는 건 (1,6) (2,5) (3,4) (4,3) (5,2) (6,1) 이렇게 6가지로 가장 많아요!\n12는 (6,6) 딱 한 가지뿐이라 아주 드물어요.",viz:{type:"dice2",hit:[7]}},
+ {id:"b2",level:1,q:"주사위 1개를 던지면 7이 나올 수 있을까요?",choices:["자주 나와요","가끔 나와요","절대 안 나와요"],answer:2,
+  explain:"주사위에는 1부터 6까지만 있어요.\n7은 아예 없으니까 몇 번을 던져도 절대 안 나와요.\n이런 걸 '불가능'이라고 해요.",viz:{type:"die1",hit:[]}},
+ {id:"b3",level:1,q:"주머니에 빨간 구슬 3개, 파란 구슬 1개가 있어요. 눈을 감고 하나 꺼내면 어떤 색이 더 잘 나올까요?",choices:["빨강","파랑","똑같아요"],answer:0,
+  explain:"구슬 4개 중에 빨강이 3개나 있어요.\n손이 빨간 구슬에 닿을 기회가 3번, 파란 구슬은 1번이에요.\n그래서 빨강이 더 잘 나와요.",viz:{type:"bag",bag:[{c:"red",n:3},{c:"blue",n:1}],hit:"red"}},
+ {id:"b4",level:1,q:"주사위 1개를 던질 때, 짝수와 홀수 중 어느 쪽이 더 잘 나올까요?",choices:["짝수","홀수","똑같아요"],answer:2,
+  explain:"짝수는 2, 4, 6 → 3개\n홀수는 1, 3, 5 → 3개\n개수가 똑같으니까 나올 기회도 똑같아요!",viz:{type:"die1",hit:[2,4,6]}},
+ {id:"b5",level:2,q:"동전 2개를 던졌어요. '앞면 1개 + 뒷면 1개'와 '둘 다 앞면' 중 어느 게 더 잘 나올까요?",choices:["앞 1개 + 뒤 1개","둘 다 앞면","똑같아요"],answer:0,
+  explain:"동전 2개가 나올 수 있는 모양은 4가지예요: 앞앞, 앞뒤, 뒤앞, 뒤뒤.\n'앞면 1개 + 뒷면 1개'는 앞뒤, 뒤앞 → 2가지!\n'둘 다 앞면'은 앞앞 → 1가지뿐이에요.",viz:{type:"coins",n:2,heads:[1]}},
+ {id:"b6",level:2,q:"돌림판이 8칸이에요. 빨강 4칸, 파랑 3칸, 노랑 1칸이면 어떤 색이 가장 안 나올까요?",choices:["빨강","파랑","노랑"],answer:2,
+  explain:"칸이 많을수록 바늘이 멈추기 쉬워요.\n노랑은 8칸 중 겨우 1칸이라 가장 안 나와요.\n빨강은 8칸 중 4칸, 딱 절반이에요!",viz:{type:"spin",bag:[{c:"red",n:4},{c:"blue",n:3},{c:"yellow",n:1}],hit:"yellow"}},
+ {id:"b7",level:2,q:"주사위 2개를 던져서 합이 12가 나오는 방법은 몇 가지일까요?",choices:["1가지","2가지","6가지","12가지"],answer:0,
+  explain:"12가 되려면 두 주사위가 모두 6이어야 해요.\n(6,6) 딱 한 가지뿐이에요.\n36가지 중 1가지라서 아주 드물게 나와요.",viz:{type:"dice2",hit:[12]}},
+ {id:"b8",level:2,q:"동전을 3번 던졌는데 3번 다 앞면이 나왔어요. 4번째에는 무엇이 더 잘 나올까요?",choices:["또 앞면","이번엔 뒷면","똑같아요"],answer:2,
+  explain:"동전은 앞에서 뭐가 나왔는지 기억하지 못해요!\n매번 던질 때마다 앞면, 뒷면이 나올 기회는 똑같이 2번 중 1번이에요.\n'이번엔 뒷면 차례야'라고 생각하기 쉽지만, 그건 착각이에요.",viz:{type:"coins",n:1,heads:[1]}},
+ {id:"b9",level:3,q:"주사위 2개를 던졌을 때, 합이 2가 나오는 것과 12가 나오는 것 중 어느 게 더 잘 나올까요?",choices:["2","12","똑같아요"],answer:2,
+  explain:"합이 2 → (1,1) 1가지\n합이 12 → (6,6) 1가지\n둘 다 36가지 중 1가지라서 나올 기회가 똑같아요.",viz:{type:"dice2",hit:[2,12]}},
+ {id:"b10",level:3,q:"동전 2개를 던질 때, 앞면이 '적어도 1개' 나올 확률은?",choices:["4번 중 1번","4번 중 2번","4번 중 3번","매번"],answer:2,
+  explain:"나올 수 있는 모양은 앞앞, 앞뒤, 뒤앞, 뒤뒤 4가지예요.\n앞면이 하나라도 있는 건 뒤뒤만 빼고 전부 → 3가지!\n그래서 4번 중 3번쯤 나와요.",viz:{type:"coins",n:2,heads:[1,2]}},
+ {id:"b11",level:3,q:"주머니에 빨강 2개, 파랑 2개, 초록 1개가 있어요. 하나를 꺼낼 때 초록이 나올 확률은?",choices:["5번 중 1번","2번 중 1번","3번 중 1번","절대 안 나와요"],answer:0,
+  explain:"구슬은 모두 2 + 2 + 1 = 5개예요.\n그중 초록은 1개뿐이니까 5번 중 1번쯤 나와요.\n이걸 분수로 쓰면 1/5 이에요.",viz:{type:"bag",bag:[{c:"red",n:2},{c:"blue",n:2},{c:"green",n:1}],hit:"green"}},
+ {id:"b12",level:3,q:"주사위 2개를 던졌어요. 합이 7과 8 중 어느 게 더 잘 나올까요?",choices:["7","8","똑같아요"],answer:0,
+  explain:"합이 7 → 6가지, 합이 8 → (2,6)(3,5)(4,4)(5,3)(6,2) 5가지예요.\n딱 1가지 차이지만 7이 조금 더 잘 나와요.\n아래 막대를 보면 7이 가장 높아요!",viz:{type:"dice2",hit:[7,8]}}
+];
+const PRAISE=["딩동댕! 정답!","우와, 맞았어요!","최고예요!","정답이에요!"];
+const OOPS=["아깝다!","괜찮아요, 같이 봐요!","거의 맞았어요!"];
+
+let added=[],level=0,deck=[],cur=null,idx=0,stars=0,answered=false,db=null,canWrite=true;
+const $=s=>document.querySelector(s);
+const cuse=n=>(window.claude&&window.claude.use)?window.claude.use(n):Promise.resolve(null);
+const REMOTE="https://raw.githubusercontent.com/ilovevorticity-lee/prob-quiz/main/questions.json";
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let remote=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const colorOf=t=>{const k=Object.keys(COLORS).find(k=>COLORS[k][0]===String(t).trim());if(!k)return "";const dark=k==="yellow"||k==="white";return ` style="background:${COLORS[k][1]};color:${dark?"#3a2a00":"#fff"}${k==="white"?";border:3px solid #d7dbe6":""}"`};
+const pickOne=a=>a[Math.random()*a.length|0];
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- mascot: 데구 (dice friend) ---------- */
+function degu(mood="happy",s=150){
+ const eyes=mood==="oops"?`<path d="M62 70q8-6 16 0M102 70q8-6 16 0" stroke="#20253f" stroke-width="5" fill="none" stroke-linecap="round"/>`
+  :mood==="think"?`<circle cx="70" cy="70" r="7" fill="#20253f"/><circle cx="110" cy="66" r="7" fill="#20253f"/><circle cx="72" cy="68" r="2.4" fill="#fff"/><circle cx="112" cy="64" r="2.4" fill="#fff"/>`
+  :`<path d="M61 72q9-12 18 0M101 72q9-12 18 0" stroke="#20253f" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+ const mouth=mood==="oops"?`<path d="M80 98q10 7 20 0" stroke="#20253f" stroke-width="5" fill="none" stroke-linecap="round"/>`
+  :mood==="think"?`<ellipse cx="92" cy="98" rx="7" ry="6" fill="#20253f"/>`
+  :`<path d="M74 90q16 20 32 0Z" fill="#20253f"/><path d="M82 98q8 6 16 0" fill="#ff7a8a"/>`;
+ return `<svg class="mascot" width="${s}" height="${s}" viewBox="0 0 180 180" aria-label="데구">
+ <ellipse cx="90" cy="168" rx="52" ry="8" fill="rgba(20,40,90,.15)"/>
+ <rect x="60" y="138" width="18" height="24" rx="9" fill="#ff6b5b"/><rect x="102" y="138" width="18" height="24" rx="9" fill="#ff6b5b"/>
+ <rect x="26" y="22" width="128" height="124" rx="38" fill="#e3ecfa"/>
+ <rect x="26" y="16" width="128" height="122" rx="38" fill="#fff" stroke="#20253f" stroke-width="5"/>
+ <circle cx="52" cy="40" r="6" fill="#ff6b5b"/><circle cx="128" cy="40" r="6" fill="#ff6b5b"/>
+ ${eyes}<circle cx="54" cy="90" r="9" fill="#ffb3b0" opacity=".8"/><circle cx="126" cy="90" r="9" fill="#ffb3b0" opacity=".8"/>${mouth}
+ <rect x="10" y="80" width="20" height="14" rx="7" fill="#fff" stroke="#20253f" stroke-width="4" transform="rotate(${mood==="happy"?-30:15} 26 87)"/>
+ <rect x="150" y="80" width="20" height="14" rx="7" fill="#fff" stroke="#20253f" stroke-width="4" transform="rotate(${mood==="happy"?30:-15} 154 87)"/>
+ </svg>`}
+
+/* ---------- drawings ---------- */
+const PIPS={1:[[50,50]],2:[[30,30],[70,70]],3:[[30,30],[50,50],[70,70]],4:[[30,30],[70,30],[30,70],[70,70]],5:[[30,30],[70,30],[50,50],[30,70],[70,70]],6:[[30,27],[70,27],[30,50],[70,50],[30,73],[70,73]]};
+function die(n,s=86,hot=false,tilt=0){return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-label="주사위 ${n}" style="transform:rotate(${tilt}deg)"><rect x="6" y="9" width="88" height="88" rx="22" fill="rgba(20,40,90,.14)"/><rect x="5" y="4" width="88" height="88" rx="22" fill="${hot?"#ff6b5b":"#fff"}" stroke="#20253f" stroke-width="4"/>${PIPS[n].map(([x,y])=>`<circle cx="${x-1}" cy="${y-2}" r="8.5" fill="${hot?"#fff":(n===1?"#ff6b5b":"#20253f")}"/>`).join("")}</svg>`}
+function coin(head,s=86){return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-label="${head?"앞면":"뒷면"}"><circle cx="50" cy="55" r="42" fill="${head?"#e09a00":"#a9b2c6"}"/><circle cx="50" cy="48" r="42" fill="${head?"#ffc93c":"#dfe5ef"}" stroke="#20253f" stroke-width="4"/><circle cx="50" cy="48" r="30" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><text x="50" y="59" text-anchor="middle" font-family="Jua" font-size="30" fill="#20253f">${head?"앞":"뒤"}</text></svg>`}
+function bagSvg(bag,hit){const balls=bag.flatMap(b=>Array(Math.min(b.n,12)).fill(b.c));const per=4,r=15;
+ const pos=balls.map((c,i)=>({c,x:78+(i%per)*34+(Math.floor(i/per)%2)*12,y:158-Math.floor(i/per)*30}));
+ return `<svg width="270" height="210" viewBox="0 0 270 210" aria-label="구슬 주머니"><ellipse cx="135" cy="200" rx="90" ry="8" fill="rgba(20,40,90,.14)"/><path d="M42 66 Q30 196 135 198 Q240 196 228 66 Z" fill="#ffb36b" stroke="#20253f" stroke-width="4"/><path d="M42 66 Q135 44 228 66" fill="#ff9a45" stroke="#20253f" stroke-width="4"/><path d="M118 52 q17 -26 34 0" fill="none" stroke="#ff6b5b" stroke-width="7" stroke-linecap="round"/>${pos.map(p=>{const col=(COLORS[p.c]||COLORS.red)[1];const dim=hit&&p.c!==hit;return `<g opacity="${dim?.3:1}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#20253f" stroke-width="3"/><circle cx="${p.x-5}" cy="${p.y-5}" r="4.5" fill="#fff" opacity=".75"/></g>`}).join("")}</svg>`}
+function spinSvg(bag,hit){const tot=bag.reduce((a,b)=>a+b.n,0);let k=0,out="";const R=88,cx=110,cy=112;
+ bag.forEach(b=>{for(let i=0;i<b.n;i++){const a0=k/tot*2*Math.PI-Math.PI/2,a1=(k+1)/tot*2*Math.PI-Math.PI/2;k++;
+  const big=(a1-a0)>Math.PI?1:0;const col=(COLORS[b.c]||COLORS.red)[1];const dim=hit&&b.c!==hit;
+  out+=tot===1?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/>`:`<path d="M${cx} ${cy} L${cx+R*Math.cos(a0)} ${cy+R*Math.sin(a0)} A${R} ${R} 0 ${big} 1 ${cx+R*Math.cos(a1)} ${cy+R*Math.sin(a1)}Z" fill="${col}" stroke="#fff" stroke-width="3" opacity="${dim?.3:1}"/>`}});
+ return `<svg width="220" height="232" viewBox="0 0 220 232" aria-label="돌림판"><ellipse cx="110" cy="222" rx="70" ry="7" fill="rgba(20,40,90,.14)"/>${out}<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#20253f" stroke-width="5"/><path d="M110 38 L101 112 L119 112Z" fill="#20253f"/><circle cx="110" cy="112" r="12" fill="#fff" stroke="#20253f" stroke-width="4"/></svg>`}
+function counts(bag,hit){const tot=bag.reduce((a,b)=>a+b.n,0);return `<p class="cap">${bag.map(b=>`${esc((COLORS[b.c]||[b.c])[0])} ${b.n}`).join(" · ")} → 모두 ${tot}개${hit?` · ${esc((COLORS[hit]||[hit])[0])}는 ${tot}개 중 ${(bag.find(b=>b.c===hit)||{n:0}).n}개`:""}</p>`}
+
+function setup(v){if(!v)return degu("think",120);
+ if(v.type==="dice2")return die(3,90,false,-8)+die(5,90,false,10);
+ if(v.type==="die1")return die(6,96,false,-6);
+ if(v.type==="coins")return Array.from({length:v.n},(_,i)=>coin(i%2===0)).join("");
+ if(v.type==="bag")return bagSvg(v.bag);
+ if(v.type==="spin")return spinSvg(v.bag);
+ return degu("think",120)}
+function explainViz(v){if(!v)return "";
+ if(v.type==="dice2"){const hit=v.hit||[];let g=`<div class="grid6"><div class="h">+</div>${[1,2,3,4,5,6].map(n=>`<div class="h">${n}</div>`).join("")}`;
+  for(let a=1;a<=6;a++){g+=`<div class="h">${a}</div>`;for(let b=1;b<=6;b++)g+=`<div class="${hit.includes(a+b)?"hit":""}">${a+b}</div>`}g+="</div>";
+  const c=s=>6-Math.abs(7-s);const bars=Array.from({length:11},(_,i)=>i+2).map(s=>`<div class="br ${hit.includes(s)?"hit":""}"><span>합 ${s}</span><i style="width:${c(s)/6*100}%"></i><span>${c(s)}</span></div>`).join("");
+  const n=hit.reduce((a,s)=>a+c(s),0);
+  return g+`<p class="cap">위쪽 = 첫째 주사위, 왼쪽 = 둘째 주사위 · 빨간 칸 ${n}개 / 전체 36칸</p><div class="bars">${bars}</div><p class="cap">합마다 나오는 방법의 수</p>`}
+ if(v.type==="die1")return `<div class="vpic">${[1,2,3,4,5,6].map(n=>die(n,54,(v.hit||[]).includes(n))).join("")}</div><p class="cap">주사위에 있는 수는 이 6개가 전부예요</p>`;
+ if(v.type==="coins"){const n=Math.min(Math.max(v.n|0,1),3),outs=[];for(let m=0;m<(1<<n);m++)outs.push(Array.from({length:n},(_,i)=>!((m>>(n-1-i))&1)));
+  const hs=v.heads||[];const isHit=o=>hs.includes(o.filter(Boolean).length);const k=outs.filter(isHit).length;
+  return `<div class="outs">${outs.map(o=>`<span class="out ${isHit(o)?"hit":""}">${o.map(h=>coin(h,44)).join("")}</span>`).join("")}</div><p class="cap">나올 수 있는 모양 ${outs.length}가지 중 빨간 테두리 ${k}가지</p>`}
+ if(v.type==="bag")return `<div class="vpic">${bagSvg(v.bag,v.hit)}</div>${counts(v.bag,v.hit)}`;
+ if(v.type==="spin")return `<div class="vpic">${spinSvg(v.bag,v.hit)}</div>${counts(v.bag,v.hit)}`;
+ return ""}
+
+/* ---------- validation ---------- */
+function clean(o){if(!o||typeof o!=="object")return null;
+ const q=String(o.q||"").slice(0,300),ex=String(o.explain||"").slice(0,800);
+ const ch=Array.isArray(o.choices)?o.choices.map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,4):[];
+ const a=Number(o.answer),lv=[1,2,3].includes(Number(o.level))?Number(o.level):2;
+ if(!q||!ex||ch.length<2||!Number.isInteger(a)||a<0||a>=ch.length)return null;
+ return {q,choices:ch,answer:a,explain:ex,level:lv,viz:cleanViz(o.viz)}}
+function cleanViz(v){if(!v||typeof v!=="object")return null;const t=v.type;
+ const nums=x=>Array.isArray(x)?x.map(Number).filter(n=>Number.isInteger(n)):[];
+ const bag=x=>Array.isArray(x)?x.filter(b=>b&&COLORS[b.c]).map(b=>({c:b.c,n:Math.min(Math.max(Number(b.n)|0,1),12)})).slice(0,5):[];
+ if(t==="dice2")return {type:t,hit:nums(v.hit).filter(n=>n>=2&&n<=12)};
+ if(t==="die1")return {type:t,hit:nums(v.hit).filter(n=>n>=1&&n<=6)};
+ if(t==="coins")return {type:t,n:Math.min(Math.max(Number(v.n)|0,1),3),heads:nums(v.heads)};
+ if(t==="bag"||t==="spin"){const b=bag(v.bag);if(!b.length)return null;return {type:t,bag:b,hit:COLORS[v.hit]?v.hit:null}}
+ return null}
+
+/* ---------- screens ---------- */
+function go(id){["home","play","bank"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));scrollTo({top:0})}
+$("#heroMascot").innerHTML=degu("happy",170);
+function pool(){const all=BUILTIN.concat(remote,added);return level?all.filter(x=>x.level===level):all}
+function updCount(){const all=BUILTIN.concat(remote,added);$("#count").textContent=`문제 ${all.length}개 · 쉬움 ${all.filter(x=>x.level===1).length} · 보통 ${all.filter(x=>x.level===2).length} · 어려움 ${all.filter(x=>x.level===3).length}`}
+document.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{level=+b.dataset.lv;start()});
+function start(){deck=shuffle(pool()).slice(0,10);idx=0;stars=0;$("#starN").textContent="0";go("play");show()}
+$("#toHome").onclick=()=>go("home");$("#toBank").onclick=()=>go("bank");$("#bankBack").onclick=()=>go("home");
+
+function show(){const c=$("#qcard");answered=false;$("#progFill").style.width=(deck.length?idx/deck.length*100:0)+"%";
+ if(!deck.length){c.innerHTML=`<div class="end">${degu("think",130)}<p class="j" style="font-size:24px">이 단계에는 아직 문제가 없어요</p><button class="next" id="back">다른 단계 고르기</button></div>`;$("#back").onclick=()=>go("home");return}
+ if(idx>=deck.length){const r=stars/deck.length;const n=r>=.9?3:r>=.6?2:r>0?1:0;
+  const star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9Z" fill="${on?"#ffbe2e":"var(--line)"}" stroke="${on?"#e09a00":"var(--line)"}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  c.innerHTML=`<div class="end">${degu(n>=2?"happy":"think",140)}<div class="big">${stars} / ${deck.length}</div><div class="row3">${[0,1,2].map(i=>star(i<n)).join("")}</div><p>${n===3?"확률 박사님 탄생!":n===2?"정말 잘했어요!":"설명을 보면 금방 알게 돼요!"}</p><button class="next" id="again">한 번 더!</button><button class="ghost" id="home2">처음으로</button></div>`;
+  $("#progFill").style.width="100%";$("#again").onclick=start;$("#home2").onclick=()=>go("home");if(n===3)confetti();return}
+ cur=deck[idx];
+ c.innerHTML=`<div class="qhead"><div class="mini">${degu("think",64)}</div><div><div class="qnum">${idx+1}번째 문제 · ${"★".repeat(cur.level)}</div><h2 class="q" id="qText"></h2></div></div>
+ <div class="pic">${setup(cur.viz)}</div>
+ <div class="answers" id="answers">${cur.choices.map((t,i)=>`<button class="ans" data-i="${i}"${colorOf(t)}>${esc(t)}</button>`).join("")}</div>
+ <div class="fb" id="fb"><div class="fbTop" id="fbFace"></div><div class="why" id="why"></div>${cur.viz?`<div class="viz">${explainViz(cur.viz)}</div>`:""}<button class="next" id="nextBtn">${idx+1<deck.length?"다음 문제":"결과 보기"}</button></div>`;
+ $("#qText").textContent=cur.q;
+ $("#answers").onclick=e=>{const b=e.target.closest(".ans");if(!b||answered)return;pick(+b.dataset.i)};
+ $("#nextBtn").onclick=()=>{idx++;show();scrollTo({top:0,behavior:reduce?"auto":"smooth"})}}
+function pick(i){answered=true;const ok=i===cur.answer;
+ document.querySelectorAll(".ans").forEach((b,j)=>{b.disabled=true;if(j===cur.answer)b.classList.add("right");else if(j===i)b.classList.add("wrong");else b.classList.add("fade")});
+ if(ok){stars++;$("#starN").textContent=stars;confetti()}
+ const fb=$("#fb");fb.className="fb show "+(ok?"ok":"no");
+ $("#fbFace").innerHTML=degu(ok?"happy":"oops",70)+`<div><div class="verdict j"></div><div class="ansline"></div></div>`;
+ $("#fbFace .verdict").textContent=ok?pickOne(PRAISE):pickOne(OOPS);
+ $("#fbFace .ansline").textContent="정답: "+cur.choices[cur.answer];
+ $("#why").textContent=cur.explain;
+ $("#progFill").style.width=((idx+1)/deck.length*100)+"%";
+ setTimeout(()=>fb.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"}),250)}
+function confetti(){if(reduce)return;const fx=$("#fx");const cols=["#ff6b5b","#ffbe2e","#3d7bff","#9a5cf5","#22b36b"];
+ fx.innerHTML=Array.from({length:36},()=>`<i style="left:${Math.random()*100}%;background:${pickOne(cols)};animation-delay:${Math.random()*.4}s;animation-duration:${1.1+Math.random()*.8}s"></i>`).join("");
+ setTimeout(()=>fx.innerHTML="",2400)}
+
+/* ---------- bank ---------- */
+function renderBank(note){updCount();
+ $("#bankInfo").textContent=`기본 ${BUILTIN.length}개 + 업데이트 ${remote.length}개 + 직접 추가 ${added.length}개 = 모두 ${BUILTIN.length+remote.length+added.length}문제`+(note?" · "+note:"");
+ const L=$("#addedList");if(!added.length){L.innerHTML=`<p class="note">아직 추가된 문제가 없어요.</p>`;return}
+ L.innerHTML=added.map(x=>`<div class="item"><div>${esc(x.q)}<small>${"★".repeat(x.level)} · 정답: ${esc(x.choices[x.answer])}</small></div>${(canWrite&&db)||!db?`<button class="del" data-id="${esc(x.id)}">삭제</button>`:""}</div>`).join("")}
+$("#addedList").onclick=async e=>{const b=e.target.closest(".del");if(!b)return;if(!db){added=added.filter(x=>x.id!==b.dataset.id);ls.set("myq",added);renderBank();return}b.disabled=true;
+ try{await db.collection("questions").doc(b.dataset.id).delete()}catch(err){b.disabled=false;$("#fMsg").textContent="삭제하지 못했어요."}};
+async function saveQ(obj,msgEl){const q=clean(obj);if(!q){msgEl.textContent="문제·보기·정답·설명을 모두 채워 주세요.";return false}
+ if(!db){added.push({...q,id:"m"+Date.now()});ls.set("myq",added);renderBank();msgEl.textContent="추가했어요! 이 태블릿에서 바로 나와요.";return true}
+ try{await db.collection("questions").add({...q,viz:q.viz||null,created:new Date().toISOString()});msgEl.textContent="추가했어요! 퀴즈에 바로 나와요.";return true}
+ catch(err){msgEl.textContent=err&&err.code==="invalid_argument"?"이 계정은 문제를 추가할 권한이 없어요.":"저장하지 못했어요. 잠시 뒤 다시 해 주세요.";return false}}
+$("#fSave").onclick=async()=>{const o={q:$("#fQ").value.trim(),choices:$("#fC").value.split("\n").map(s=>s.trim()).filter(Boolean),answer:(+$("#fA").value)-1,explain:$("#fE").value.trim(),level:+$("#fL").value};
+ if(await saveQ(o,$("#fMsg")))["#fQ","#fC","#fE"].forEach(s=>$(s).value="")};
+
+let aiDraft=null;
+$("#aiGo").onclick=async()=>{const sample=await cuse("sample");const m=$("#aiMsg");if(!sample){m.textContent="이 화면에서는 Claude 문제 만들기를 쓸 수 없어요.";return}
+ const btn=$("#aiGo");btn.disabled=true;m.textContent="Claude가 문제를 만드는 중…";$("#aiPrev").classList.add("hide");
+ const lv=+$("#aiLv").value,topic=$("#aiTopic").value.trim().slice(0,100);
+ const have=BUILTIN.concat(added).map(x=>"- "+x.q).join("\n");
+ const prompt=`초등학생 아이와 부모가 함께 푸는 확률 퀴즈 문제를 한국어로 1개 만들어 주세요.
+난이도: ${lv===1?"쉬움(유치원~초1: 가능/불가능, 더 잘 나오는 쪽 고르기)":lv===2?"보통(초2~4: 경우의 수 세기, 비교)":"어려움(초5~6: 'N번 중 M번', 분수 확률)"}
+주제: ${topic||"주사위, 동전, 구슬 주머니, 돌림판, 가위바위보 등 아이에게 친숙한 것 중 자유"}
+이미 있는 문제와 겹치지 않게:
+${have}
+
+규칙:
+- 정답은 반드시 수학적으로 맞아야 하고, 보기 2~4개(각 15자 이내) 중 정답은 정확히 1개.
+- explain은 아이에게 말하듯 존댓말로 3~4줄, 줄바꿈(\\n)으로 나누고, 모든 경우를 세어서 보여 주세요.
+- viz는 설명 그림이에요. 다음 중 하나를 고르거나 맞는 게 없으면 null:
+  {"type":"dice2","hit":[강조할 합들]} 주사위 2개 합
+  {"type":"die1","hit":[강조할 눈들]} 주사위 1개
+  {"type":"coins","n":1~3,"heads":[강조할 앞면 개수들]} 동전
+  {"type":"bag","bag":[{"c":"red|blue|yellow|green|purple|white","n":개수}],"hit":"강조할 색"} 구슬 주머니(각 색 12개 이하)
+  {"type":"spin","bag":[{"c":색,"n":칸수}],"hit":"강조할 색"} 돌림판
+JSON 객체 하나만 답하세요: {"q":"문제","choices":["보기1","보기2"],"answer":정답인덱스(0부터),"explain":"설명","level":${lv},"viz":...}`;
+ try{const r=await sample.json(prompt,{modelTier:"default"});const q=clean(r);
+  if(!q){m.textContent="문제가 이상하게 만들어졌어요. 다시 눌러 주세요.";return}
+  aiDraft=q;m.textContent="정답이 맞는지 한 번 확인하고 저장하세요.";
+  const P=$("#aiPrev");P.classList.remove("hide");
+  P.innerHTML=`<p class="j" style="font-size:21px;margin:0" id="pvQ"></p><div class="pic">${setup(q.viz)}</div><ol>${q.choices.map((c,i)=>`<li${i===q.answer?' style="color:var(--ok);font-weight:bold"':""}>${esc(c)}${i===q.answer?" ← 정답":""}</li>`).join("")}</ol><div class="why" id="pvE"></div>${q.viz?`<div class="viz">${explainViz(q.viz)}</div>`:""}<div class="btns"><button class="pri" id="pvSave">문제 은행에 저장</button><button class="sub" id="pvRe">다른 문제로</button></div>`;
+  $("#pvQ").textContent=q.q;$("#pvE").textContent=q.explain;
+  $("#pvSave").onclick=async()=>{if(await saveQ(aiDraft,m)){P.classList.add("hide");aiDraft=null}};
+  $("#pvRe").onclick=()=>$("#aiGo").click()}
+ catch(err){m.textContent=err&&err.code==="rate_limited"?"잠시 쉬었다가 다시 눌러 주세요.":err&&err.code==="not_granted"?"Claude 문제 만들기 권한이 없어요.":"만들지 못했어요. 다시 눌러 주세요."}
+ finally{btn.disabled=false}};
+
+function setRemote(arr,note){remote=(Array.isArray(arr)?arr:[]).map((x,i)=>{const q=clean(x);return q?{...q,id:"r"+i}:null}).filter(Boolean);renderBank(note)}
+setRemote(ls.get("remoteq",[]));
+async function pull(){try{const r=await fetch(REMOTE+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();const arr=Array.isArray(j)?j:(j&&j.questions)||[];ls.set("remoteq",arr);setRemote(arr,"방금 업데이트했어요")}catch(e){renderBank("인터넷 연결이 없어 저장된 문제로 해요")}}
+$("#pull").onclick=pull;pull();
+window.appBack=()=>{if(!$("#home").classList.contains("hide"))return false;go("home");return true};
+
+(async()=>{const sample=await cuse("sample");if(!sample)$("#aiSec").classList.add("hide")})();
+(async()=>{db=await cuse("db");
+ if(!db){added=ls.get("myq",[]).map(x=>{const q=clean(x);return q?{...q,id:x.id}:null}).filter(Boolean);renderBank();return}
+ try{const user=await cuse("user");if(user&&user.can){const w=await user.can("data.write");if(w===false){canWrite=false;$("#fSave").disabled=true}}}catch(e){}
+ const timer=setTimeout(()=>renderBank("추가 문제를 아직 불러오지 못했어요"),10000);
+ const unsub=db.collection("questions").onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);
+  added=snap.docs.map(d=>{const q=clean(d.data());return q?{...q,id:d.id}:null}).filter(Boolean);renderBank()},
+  err=>{clearTimeout(timer);renderBank("추가 문제를 불러오지 못했어요")});
+})();
+}
+</script>
+</body>
+</html>
